@@ -6,6 +6,8 @@ Changelog
 
 * Switched to trusted publisher release process with Django Commons
 * Switch from Jazzband org to Django Commons
+* Support ``%(app_label)s``, ``%(class)s`` and ``%(model_name)s`` placeholders
+  in ``TaggableManager.related_name``, including fields inherited from abstract models.
 
 7.0.0 (2026-11-02)
 ~~~~~~~~~~~~
