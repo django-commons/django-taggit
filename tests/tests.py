@@ -148,6 +148,22 @@ class CustomTagCreationTestCase(TestCase):
         self.assertEqual(apple.tags.filter(official=True).count(), 2)
         self.assertEqual(apple.tags.filter(official=False).count(), 2)
 
+    def test_set_with_clear_passes_tag_kwargs(self):
+        apple = OfficialFood.objects.create(name="apple")
+        apple.tags.add("green")
+
+        apple.tags.set(["red"], clear=True, tag_kwargs={"official": True})
+
+        self.assertTrue(apple.tags.get(name="red").official)
+
+    def test_set_with_clear_replaces_through_defaults(self):
+        apple = OfficialFood.objects.create(name="apple")
+        apple.tags.add("juicy", through_defaults={"extra_field": "green"})
+
+        apple.tags.set(["juicy"], clear=True, through_defaults={"extra_field": "red"})
+
+        self.assertEqual(OfficialThroughModel.objects.get().extra_field, "red")
+
 
 class TagModelDirectTestCase(TagModelTestCase):
     food_model = DirectFood

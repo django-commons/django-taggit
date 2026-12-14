@@ -4,11 +4,12 @@ Changelog
 (Unreleased)
 ~~~~~~~~~~~~
 
+* Preserve ``tag_kwargs`` and ``through_defaults`` when replacing tags with ``set(clear=True)``.
 * Switched to trusted publisher release process with Django Commons
 * Switch from Jazzband org to Django Commons
 
 7.0.0 (2026-11-02)
-~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~
 
 * Add an admin command to remove orphaned tags
 * Remove support for Python 3.8
