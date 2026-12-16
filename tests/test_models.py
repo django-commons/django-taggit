@@ -39,6 +39,18 @@ class TestSlugification(TestCase):
         sample_obj.tags.add("あい うえお")
         self.assertEqual([tag.slug for tag in sample_obj.tags.all()], ["あい-うえお"])
 
+    def test_truncate_normalized_slug(self):
+        name = "\N{LATIN SMALL LIGATURE FFI}" * 34
+        tag = taggit_models.Tag.objects.create(name=name)
+        self.assertEqual(tag.slug, ("ffi" * 34)[:100])
+
+    def test_truncate_slug_for_collision_suffix(self):
+        for i in range(11):
+            name = "A" * i + "a" * (100 - i)
+            tag = taggit_models.Tag.objects.create(name=name)
+            suffix = f"_{i}" if i else ""
+            self.assertEqual(tag.slug, "a" * (100 - len(suffix)) + suffix)
+
     def test_old_slugs_wo_unidecode(self):
         """
         Test that the setting that gives us the old slugification behavior
