@@ -169,7 +169,9 @@ model named ``"tag"``. If your custom ``Tag`` model has extra parameters you wan
     .. method:: slugify(tag, i=None)
 
         By default ``taggit`` uses :func:`django.utils.text.slugify` to
-        calculate a slug for a given tag. However, if you want to implement
+        calculate a slug for a given tag. The default implementation truncates
+        the slug to the field's ``max_length``, reserving space for a numeric
+        suffix if needed to make the slug unique. If you want to implement
         your own logic you can override this method, which receives the ``tag``
         (a string), and ``i``, which is either ``None`` or an integer, which
         signifies how many times the slug for this tag has been attempted to be

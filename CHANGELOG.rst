@@ -4,6 +4,7 @@ Changelog
 (Unreleased)
 ~~~~~~~~~~~~
 
+* Keep generated slugs, including numeric suffixes, within the slug field's ``max_length``.
 * Switched to trusted publisher release process with Django Commons
 * Switch from Jazzband org to Django Commons
 

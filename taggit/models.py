@@ -88,16 +88,12 @@ class TagBase(NaturalKeyModel):
                 return res
             except IntegrityError:
                 pass
-            # Now try to find existing slugs with similar names
-            slugs = set(
-                type(self)
-                ._default_manager.filter(slug__startswith=self.slug)
-                .values_list("slug", flat=True)
-            )
+            # Truncating the stem for a suffix can change the slug prefix.
+            tags = type(self)._default_manager.using(using)
             i = 1
             while True:
                 slug = self.slugify(self.name, i)
-                if slug not in slugs:
+                if not tags.filter(slug=slug).exists():
                     self.slug = slug
                     # We purposely ignore concurrency issues here for now.
                     # (That is, till we found a nice solution...)
@@ -111,9 +107,13 @@ class TagBase(NaturalKeyModel):
             slug = slugify(slugify_unicode_stripping_prep(tag))
         else:
             slug = slugify(tag, allow_unicode=True)
-        if i is not None:
-            slug += "_%d" % i
-        return slug
+        suffix = "" if i is None else "_%d" % i
+        max_length = self._meta.get_field("slug").max_length
+        if max_length is not None:
+            if len(suffix) > max_length:
+                raise ValueError("The slug field is too short for a unique suffix.")
+            slug = slug[: max_length - len(suffix)]
+        return slug + suffix
 
 
 class TagQuerySet(models.QuerySet):
