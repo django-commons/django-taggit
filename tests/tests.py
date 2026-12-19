@@ -186,6 +186,24 @@ class TaggableManagerTestCase(BaseTaggingTestCase):
         super().setUp()
         ContentType.objects.clear_cache()
 
+    async def test_async_tag_operations(self):
+        apple = await self.food_model.objects.acreate(name="apple")
+        green = await self.tag_model.objects.acreate(name="green")
+
+        await apple.tags.aadd(green, "red")
+        self.assertEqual({name async for name in apple.tags.names()}, {"green", "red"})
+
+        await apple.tags.aset([green, "sweet"])
+        self.assertEqual(
+            {name async for name in apple.tags.names()}, {"green", "sweet"}
+        )
+
+        await apple.tags.aremove(green)
+        self.assertEqual([name async for name in apple.tags.names()], ["sweet"])
+
+        await apple.tags.aclear()
+        self.assertFalse(await apple.tags.aexists())
+
     def test_add_tag(self):
         apple = self.food_model.objects.create(name="apple")
         self.assertEqual(list(apple.tags.all()), [])
@@ -908,6 +926,27 @@ class TaggableManagerOfficialTestCase(TaggableManagerTestCase):
     housepet_model = OfficialHousePet
     taggeditem_model = OfficialThroughModel
     tag_model = OfficialTag
+
+    async def test_async_tag_and_through_options(self):
+        apple = await self.food_model.objects.acreate(name="apple")
+        await apple.tags.aadd(
+            "red",
+            tag_kwargs={"official": True},
+            through_defaults={"extra_field": "first"},
+        )
+        await apple.tags.aset(
+            ["red", "sweet"],
+            tag_kwargs={"official": True},
+            through_defaults={"extra_field": "second"},
+        )
+
+        links = self.taggeditem_model.objects.values_list(
+            "tag__name", "tag__official", "extra_field"
+        )
+        self.assertEqual(
+            {link async for link in links},
+            {("red", True, "first"), ("sweet", True, "second")},
+        )
 
     def test_extra_fields(self):
         self.tag_model.objects.create(name="red")

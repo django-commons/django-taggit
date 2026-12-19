@@ -45,6 +45,17 @@ playing around with the API.
         Use the ``through_defaults`` argument to specify values for your custom
         ``through`` model, if needed.
 
+    .. method:: aadd(*tags, **kwargs)
+                aset(tags, **kwargs)
+                aremove(*tags)
+                aclear()
+
+        Asynchronous versions of ``add()``, ``set()``, ``remove()``, and
+        ``clear()``. They accept the same arguments as their synchronous
+        counterparts. For example::
+
+            await apple.tags.aadd("red", "fruit")
+
     .. method: most_common()
 
         Returns a ``QuerySet`` of all tags, annotated with the number of times

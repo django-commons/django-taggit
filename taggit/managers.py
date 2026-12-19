@@ -2,6 +2,7 @@ import uuid
 from functools import cached_property
 from operator import attrgetter
 
+from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
@@ -459,6 +460,26 @@ class _TaggableManager(models.Manager):
             obj.similar_tags = result["n"]
             results.append(obj)
         return results
+
+    async def aadd(self, *tags, **kwargs):
+        return await sync_to_async(self.add)(*tags, **kwargs)
+
+    aadd.alters_data = True
+
+    async def aset(self, tags, **kwargs):
+        return await sync_to_async(self.set)(tags, **kwargs)
+
+    aset.alters_data = True
+
+    async def aremove(self, *tags):
+        return await sync_to_async(self.remove)(*tags)
+
+    aremove.alters_data = True
+
+    async def aclear(self):
+        return await sync_to_async(self.clear)()
+
+    aclear.alters_data = True
 
 
 class TaggableManager(RelatedField):
