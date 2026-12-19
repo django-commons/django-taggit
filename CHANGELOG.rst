@@ -4,6 +4,8 @@ Changelog
 (Unreleased)
 ~~~~~~~~~~~~
 
+* Switched to trusted publisher release process with Django Commons
+* Switch from Jazzband org to Django Commons
 * Add asynchronous ``aadd()``, ``aset()``, ``aremove()``, and ``aclear()`` methods to ``TaggableManager``.
 
 7.0.0 (2026-11-02)
