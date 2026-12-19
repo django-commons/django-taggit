@@ -4,11 +4,13 @@ Changelog
 (Unreleased)
 ~~~~~~~~~~~~
 
+* **Backwards incompatible:** ``_TaggableManager`` now requires a ``field`` keyword argument in its ``__init__``. Custom managers passed as ``TaggableManager(manager=...)`` must accept it.
+* Expose ``field`` on ``_TaggableManager`` and add ``m2m_field_name`` to ``TaggableManager`` to improve compatibility with model introspection tools such as ``django-simple-history``
 * Switched to trusted publisher release process with Django Commons
 * Switch from Jazzband org to Django Commons
 
 7.0.0 (2026-11-02)
-~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~
 
 * Add an admin command to remove orphaned tags
 * Remove support for Python 3.8
