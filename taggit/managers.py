@@ -214,6 +214,9 @@ class _TaggableManager(models.Manager):
         Takes an iterable containing either strings, tag objects, or a mixture
         of both and returns a list of tag objects while preserving order.
         """
+        # Materialize one-shot iterables (e.g. generators) since the tags
+        # are iterated more than once below.
+        tags = list(tags)
         db = router.db_for_write(self.through, instance=self.instance)
 
         case_insensitive = getattr(settings, "TAGGIT_CASE_INSENSITIVE", False)
