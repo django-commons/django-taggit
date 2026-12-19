@@ -27,6 +27,14 @@ class TestTaggableManager(TestCase):
         desired_result = ["green"]
         self.assertEqual(desired_result, [tag.name for tag in sample_obj.tags.all()])
 
+    def test_set_with_generator(self):
+        sample_obj = TestModel.objects.create()
+        sample_obj.tags.set(["old"])
+        sample_obj.tags.set(tag for tag in ["alpha", "beta"])
+        self.assertEqual(
+            ["alpha", "beta"], [tag.name for tag in sample_obj.tags.all()]
+        )
+
 
 class TestSlugification(TestCase):
     def test_unicode_slugs(self):
