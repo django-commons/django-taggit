@@ -6,9 +6,10 @@ Changelog
 
 * Switched to trusted publisher release process with Django Commons
 * Switch from Jazzband org to Django Commons
+* Explain why migrations for custom tags can appear in the taggit app
 
 7.0.0 (2026-11-02)
-~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~
 
 * Add an admin command to remove orphaned tags
 * Remove support for Python 3.8

@@ -24,3 +24,18 @@ Frequently Asked Questions
 
             if extracted:
                 self.tags.add(*extracted)
+
+- Why does Django create a migration for my custom tag in the ``taggit`` app?
+
+ If you copied the built-in ``Tag`` model, check its ``Meta`` options. Setting
+ ``app_label = "taggit"`` tells Django that the model belongs to ``taggit``,
+ even if you defined it in another installed app.
+
+ For example, if you define ``NewsTag`` as a subclass of ``TagBase`` in
+ ``news/models.py``, leave out ``app_label`` so Django uses the ``news`` app.
+ Before creating the migration, run ``python manage.py makemigrations --dry-run``
+ and check that ``Create model NewsTag`` appears under ``Migrations for 'news'``.
+
+ If the model already has migrations, changing its app label can make Django
+ treat it as a different model. Review the proposed operations before applying
+ them.
