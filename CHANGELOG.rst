@@ -6,6 +6,7 @@ Changelog
 
 * Switched to trusted publisher release process with Django Commons
 * Switch from Jazzband org to Django Commons
+* Fix ``Cannot resolve keyword 'None' into field`` errors when the ``tag`` field of a custom through model has no ``related_name``
 
 7.0.0 (2026-11-02)
 ~~~~~~~~~~~~

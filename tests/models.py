@@ -145,9 +145,8 @@ class TrackedTag(TagBase):
 
 class TaggedTrackedFood(ItemBase):
     content_object = models.ForeignKey("DirectTrackedFood", on_delete=models.CASCADE)
-    tag = models.ForeignKey(
-        TrackedTag, on_delete=models.CASCADE, related_name="%(class)s_items"
-    )
+    # Intentionally has no related_name, see RelatedNameTests.
+    tag = models.ForeignKey(TrackedTag, on_delete=models.CASCADE)
     created_by = models.CharField(max_length=50)
     created_dt = models.DateTimeField(auto_now_add=True)
 
@@ -262,9 +261,8 @@ class OfficialTag(TagBase):
 
 
 class OfficialThroughModel(GenericTaggedItemBase):
-    tag = models.ForeignKey(
-        OfficialTag, related_name="tagged_items", on_delete=models.CASCADE
-    )
+    # Intentionally has no related_name, see RelatedNameTests.
+    tag = models.ForeignKey(OfficialTag, on_delete=models.CASCADE)
     extra_field = models.CharField(max_length=10)
 
     class Meta:

@@ -1370,6 +1370,46 @@ class RelatedNameTests(TestCase):
         tag = Tag.objects.get(a_unique_related_name=name.pk)
         self.assertEqual(tag.name, "foo")
 
+    def test_through_tag_field_without_related_name(self):
+        """
+        The tag field of a custom through model does not need a related_name.
+        """
+        for model in (OfficialFood, DirectTrackedFood):
+            through = model.tags.through
+            self.assertIsNone(through.tag.field.remote_field.related_name)
+
+            apple = model.objects.create(name="apple")
+            apple.tags.add("red", "green")
+            cherry = model.objects.create(name="cherry")
+            cherry.tags.add("red")
+
+            with self.subTest(model=model, method="names"):
+                self.assertEqual(list(apple.tags.names()), ["red", "green"])
+
+            with self.subTest(model=model, method="all"):
+                self.assertCountEqual(
+                    [tag.name for tag in model.tags.all()], ["red", "green"]
+                )
+
+            with self.subTest(model=model, method="most_common"):
+                self.assertEqual(
+                    [(tag.name, tag.num_times) for tag in model.tags.most_common()],
+                    [("red", 2), ("green", 1)],
+                )
+
+            with self.subTest(model=model, method="similar_objects"):
+                self.assertEqual(apple.tags.similar_objects(), [cherry])
+
+            with self.subTest(model=model, method="prefetch_related"):
+                foods = model.objects.prefetch_related("tags")
+                self.assertEqual(
+                    {
+                        food.name: {tag.name for tag in food.tags.all()}
+                        for food in foods
+                    },
+                    {"apple": {"red", "green"}, "cherry": {"red"}},
+                )
+
 
 class OrderedTagsTest(TestCase):
     def test_added_tags_are_returned_ordered(self):

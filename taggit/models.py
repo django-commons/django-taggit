@@ -154,7 +154,7 @@ class ItemBase(NaturalKeyModel):
     @classmethod
     def tag_relname(cls):
         field = cls._meta.get_field("tag")
-        return field.remote_field.related_name
+        return field.related_query_name()
 
     @classmethod
     def lookup_kwargs(cls, instance):
