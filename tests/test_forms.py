@@ -6,6 +6,17 @@ from taggit.forms import TagField
 from taggit.models import Tag
 
 
+class StringInitialTagFieldTests(TestCase):
+    def test_initial_tag_string_compares_by_tag_name(self):
+        class TestForm(forms.Form):
+            tags = TagField(initial="python, django")
+
+        unchanged = TestForm({"tags": "django, python"})
+        self.assertTrue(unchanged.is_valid())
+        self.assertFalse(unchanged.has_changed())
+        self.assertTrue(TestForm({"tags": "python, web"}).has_changed())
+
+
 def _test_parse_tags(tagstring):
     if "," in tagstring:
         return tagstring.split(",")
