@@ -48,7 +48,10 @@ class TagField(forms.CharField):
         if not initial_value:
             initial_value = []
 
-        initial_value = [tag.name for tag in initial_value]
+        if isinstance(initial_value, str):
+            initial_value = parse_tags(initial_value)
+        else:
+            initial_value = [tag.name for tag in initial_value]
         initial_value.sort()
 
         return initial_value != data_value

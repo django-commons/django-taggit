@@ -4,6 +4,7 @@ Changelog
 (Unreleased)
 ~~~~~~~~~~~~
 
+* Fix ``TagField.has_changed()`` when the initial value is a tag string.
 * Switched to trusted publisher release process with Django Commons
 * Switch from Jazzband org to Django Commons
 
