@@ -24,3 +24,21 @@ Frequently Asked Questions
 
             if extracted:
                 self.tags.add(*extracted)
+
+- How can I move tagged objects to another database?
+
+ With the default models, include both the apps containing your tagged
+ objects and ``taggit`` in the fixture. For example, if you tag blog posts
+ and photos, run::
+
+   python manage.py dumpdata --natural-foreign blog gallery taggit -o tagged.json
+
+ On the new database, run::
+
+   python manage.py migrate
+   python manage.py loaddata tagged.json
+
+ The same model can have different ``ContentType`` IDs in the two databases.
+ ``--natural-foreign`` identifies the model by its app label and model name
+ instead. Keep the primary keys of the tagged objects in the fixture, since
+ ``TaggedItem.object_id`` refers to those keys directly.
