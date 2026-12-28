@@ -415,6 +415,32 @@ class _TaggableManager(models.Manager):
 
         return queryset
 
+    def similar_objects_for(self, sources):
+        """Rank matches from this model for each source by shared tag count."""
+        if isinstance(sources, self.model):
+            if sources.pk is None:
+                raise ValueError("The source object must have a primary key")
+            source_ids = [sources.pk]
+            db = sources._state.db
+        elif isinstance(sources, models.QuerySet) and sources.model is self.model:
+            source_ids = sources.values("pk")
+            db = sources.db
+        else:
+            raise TypeError(f"Expected a {self.model.__name__} instance or queryset")
+
+        # Follow each candidate's tags back to the sources. Group by source
+        # so a candidate can have a different score for each one.
+        field = self.model._meta.get_field(self.prefetch_cache_name)
+        source = f"{field.name}__{field.related_query_name()}__pk"
+        return (
+            self.model._default_manager.using(db)
+            .filter(**{f"{source}__in": source_ids})
+            .annotate(similar_to_id=models.F(source))
+            .exclude(pk=models.F("similar_to_id"))
+            .annotate(similar_tags=models.Count(field.name, distinct=True))
+            .order_by("similar_to_id", "-similar_tags", "pk")
+        )
+
     @require_instance_manager
     def similar_objects(self):
         lookup_kwargs = self._lookup_kwargs()

@@ -66,6 +66,32 @@ playing around with the API.
         model with its own tagging through table, only other instances of the
         same model will be returned.
 
+    .. method:: similar_objects_for(sources)
+
+        Returns a lazy ``QuerySet`` of matches from the same model. Pass a
+        single instance to filter or limit the results in the database.
+        For example, to find up to five published articles that share at
+        least two tags with this article::
+
+            >>> related = Article.tags.similar_objects_for(article)
+            >>> related.filter(published=True, similar_tags__gte=2)[:5]
+
+        Pass a queryset of source objects to get matches for a whole batch.
+        Each result has a ``similar_to_id`` attribute with the source's primary
+        key and a ``similar_tags`` attribute with the number of shared tags.
+        A match can appear once for each source it shares tags with. Each
+        source is excluded from its own results.
+
+        Results are ordered by source ID, then by most shared tags, with
+        ties broken by primary key. To group recommendations for a page of
+        articles without querying once per article::
+
+            >>> from collections import defaultdict
+            >>> page = Article.objects.order_by("-published_at")[:20]
+            >>> recommendations = defaultdict(list)
+            >>> for match in Article.tags.similar_objects_for(page):
+            ...     recommendations[match.similar_to_id].append(match)
+
     .. method:: names()
 
         Convenience method, returning a ``ValuesListQuerySet`` (basically
