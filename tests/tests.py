@@ -691,6 +691,21 @@ class TaggableManagerTestCase(BaseTaggingTestCase):
                 ],
             )
 
+    def test_similar_objects_for_sliced_queryset(self):
+        apple = self.food_model.objects.create(name="apple")
+        pear = self.food_model.objects.create(name="pear")
+        apple.tags.add("green")
+        pear.tags.add("green")
+
+        sources = self.food_model.objects.order_by("-name")[1:2]
+        with mock.patch.object(
+            connection.features, "allow_sliced_subqueries_with_in", False
+        ):
+            with self.assertNumQueries(2):
+                match = self.food_model.tags.similar_objects_for(sources).get()
+        self.assertEqual(match.similar_to_id, apple.pk)
+        self.assertEqual(match, pear)
+
     def test_tag_reuse(self):
         apple = self.food_model.objects.create(name="apple")
         apple.tags.add("juicy", "juicy")

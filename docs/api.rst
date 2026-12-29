@@ -83,14 +83,20 @@ playing around with the API.
         source is excluded from its own results.
 
         Results are ordered by source ID, then by most shared tags, with
-        ties broken by primary key. To group recommendations for a page of
-        articles without querying once per article::
+        ties broken by primary key. For a page of articles, reuse the primary
+        keys of the articles on display. This fetches recommendations in one
+        more query without selecting the page again::
 
             >>> from collections import defaultdict
-            >>> page = Article.objects.order_by("-published_at")[:20]
+            >>> page = list(Article.objects.order_by("-published_at", "pk")[:20])
+            >>> sources = Article.objects.filter(pk__in=[article.pk for article in page])
             >>> recommendations = defaultdict(list)
-            >>> for match in Article.tags.similar_objects_for(page):
+            >>> for match in Article.tags.similar_objects_for(sources):
             ...     recommendations[match.similar_to_id].append(match)
+
+        If you pass a sliced queryset directly, MySQL and MariaDB require
+        a separate query to fetch the source IDs when you call
+        ``similar_objects_for()``. The matches are still loaded lazily.
 
     .. method:: names()
 
