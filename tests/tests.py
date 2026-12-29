@@ -651,6 +651,61 @@ class TaggableManagerTestCase(BaseTaggingTestCase):
         self.assertEqual(similar_objs, [pear, watermelon])
         self.assertEqual([obj.similar_tags for obj in similar_objs], [3, 2])
 
+    def test_filter_similar_objects(self):
+        apple = self.food_model.objects.create(name="apple")
+        apple.tags.add("green", "juicy", "small")
+        pear = self.food_model.objects.create(name="pear")
+        pear.tags.add("green", "juicy", "sweet")
+        melon = self.food_model.objects.create(name="melon")
+        melon.tags.add("juicy")
+        other = self.food_model.objects.create(name="other")
+        other.tags.add("green", "juicy", "small")
+        self.food_model.objects.create(name="bread").tags.add("brown")
+
+        matches = self.food_model.tags.similar_objects_for(apple).exclude(pk=other.pk)
+        self.assertEqual(list(matches), [pear, melon])
+        self.assertEqual([obj.similar_tags for obj in matches], [2, 1])
+        self.assertEqual(list(matches.filter(similar_tags__gte=2)), [pear])
+        self.assertEqual(list(matches[:1]), [pear])
+
+    def test_similar_objects_for_queryset(self):
+        apple = self.food_model.objects.create(name="apple")
+        apple.tags.add("green", "juicy")
+        pear = self.food_model.objects.create(name="pear")
+        pear.tags.add("juicy", "sweet")
+        melon = self.food_model.objects.create(name="melon")
+        melon.tags.add("green", "juicy", "large")
+        self.pet_model.objects.create(name="Spot").tags.add("green", "juicy")
+
+        sources = self.food_model.objects.filter(pk__in=[apple.pk, pear.pk])
+        with self.assertNumQueries(0):
+            matches = self.food_model.tags.similar_objects_for(sources)
+        with self.assertNumQueries(1):
+            self.assertCountEqual(
+                [(obj.similar_to_id, obj.pk, obj.similar_tags) for obj in matches],
+                [
+                    (apple.pk, pear.pk, 1),
+                    (apple.pk, melon.pk, 2),
+                    (pear.pk, apple.pk, 1),
+                    (pear.pk, melon.pk, 1),
+                ],
+            )
+
+    def test_similar_objects_for_sliced_queryset(self):
+        apple = self.food_model.objects.create(name="apple")
+        pear = self.food_model.objects.create(name="pear")
+        apple.tags.add("green")
+        pear.tags.add("green")
+
+        sources = self.food_model.objects.order_by("-name")[1:2]
+        with mock.patch.object(
+            connection.features, "allow_sliced_subqueries_with_in", False
+        ):
+            with self.assertNumQueries(2):
+                match = self.food_model.tags.similar_objects_for(sources).get()
+        self.assertEqual(match.similar_to_id, apple.pk)
+        self.assertEqual(match, pear)
+
     def test_tag_reuse(self):
         apple = self.food_model.objects.create(name="apple")
         apple.tags.add("juicy", "juicy")
@@ -1369,6 +1424,23 @@ class RelatedNameTests(TestCase):
         name.tags.add("foo")
         tag = Tag.objects.get(a_unique_related_name=name.pk)
         self.assertEqual(tag.name, "foo")
+
+    def test_similarity_with_custom_related_name(self):
+        first = Name.objects.create()
+        first.tags.add("foo", "bar")
+        second = Name.objects.create()
+        second.tags.add("foo", "bar")
+
+        matches = Name.tags.similar_objects_for(first)
+        match = matches.filter(tags__name__in=["foo", "bar"]).get()
+        self.assertEqual(match, second)
+        self.assertEqual(match.similar_tags, 2)
+
+    def test_invalid_similarity_sources(self):
+        with self.assertRaisesMessage(ValueError, "primary key"):
+            Food.tags.similar_objects_for(Food())
+        with self.assertRaisesMessage(TypeError, "Food instance or queryset"):
+            Food.tags.similar_objects_for(Pet.objects.all())
 
 
 class OrderedTagsTest(TestCase):
