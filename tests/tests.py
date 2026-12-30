@@ -761,6 +761,55 @@ class TaggableManagerTestCase(BaseTaggingTestCase):
         self.assertEqual(foods["apple"], {"shared", "apple-only"})
         self.assertEqual(foods["orange"], {"shared", "orange-only"})
 
+    def test_prefetch_related_names(self):
+        apple = self.food_model.objects.create(name="apple")
+        apple.tags.add("1", "2")
+        orange = self.food_model.objects.create(name="orange")
+        orange.tags.add("2", "4")
+        self.food_model.objects.create(name="banana")
+
+        with self.assertNumQueries(2):
+            list_prefetched = list(
+                self.food_model.objects.prefetch_related("tags").all()
+            )
+        with self.assertNumQueries(0):
+            foods = {f.name: set(f.tags.names()) for f in list_prefetched}
+            self.assertEqual(
+                foods, {"orange": {"2", "4"}, "apple": {"1", "2"}, "banana": set()}
+            )
+            counts = {f.name: f.tags.names().count() for f in list_prefetched}
+            self.assertEqual(counts, {"orange": 2, "apple": 2, "banana": 0})
+            exists = {f.name: f.tags.names().exists() for f in list_prefetched}
+            self.assertEqual(exists, {"orange": True, "apple": True, "banana": False})
+
+        # Chaining QuerySet methods on names() still works as expected.
+        prefetched_apple = next(f for f in list_prefetched if f.pk == apple.pk)
+        self.assertEqual(list(prefetched_apple.tags.names().filter(name="1")), ["1"])
+
+        # Mutations invalidate the prefetch cache so names() reflects updates.
+        prefetched_apple.tags.add("3")
+        self.assertEqual(set(prefetched_apple.tags.names()), {"1", "2", "3"})
+
+    def test_prefetch_related_slugs(self):
+        apple = self.food_model.objects.create(name="apple")
+        apple.tags.add("green and juicy", "red")
+        orange = self.food_model.objects.create(name="orange")
+        orange.tags.add("bright orange")
+
+        with self.assertNumQueries(2):
+            list_prefetched = list(
+                self.food_model.objects.prefetch_related("tags").all()
+            )
+        with self.assertNumQueries(0):
+            foods = {f.name: set(f.tags.slugs()) for f in list_prefetched}
+            self.assertEqual(
+                foods,
+                {
+                    "apple": {"green-and-juicy", "red"},
+                    "orange": {"bright-orange"},
+                },
+            )
+
     def test_internal_type_is_manytomany(self):
         self.assertEqual(TaggableManager().get_internal_type(), "ManyToManyField")
 

@@ -6,6 +6,7 @@ Changelog
 
 * Switched to trusted publisher release process with Django Commons
 * Switch from Jazzband org to Django Commons
+* Reuse the ``prefetch_related`` cache in ``TaggableManager.names()`` and ``slugs()``
 
 7.0.0 (2026-11-02)
 ~~~~~~~~~~~~
