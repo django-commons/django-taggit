@@ -14,6 +14,7 @@ from django.db.models.fields.related import (
     RelatedField,
     lazy_related_operation,
 )
+from django.db.models.query import ModelIterable
 from django.db.models.query_utils import PathInfo
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
@@ -293,13 +294,24 @@ class _TaggableManager(models.Manager):
 
         return result
 
+    def _values_list_from_prefetch_or_queryset(self, field):
+        queryset = self.get_queryset()
+        values_qs = queryset.values_list(field, flat=True)
+        if queryset._result_cache is not None and issubclass(
+            queryset._iterable_class, ModelIterable
+        ):
+            values_qs._result_cache = [
+                getattr(tag, field) for tag in queryset._result_cache
+            ]
+        return values_qs
+
     @require_instance_manager
     def names(self):
-        return self.get_queryset().values_list("name", flat=True)
+        return self._values_list_from_prefetch_or_queryset("name")
 
     @require_instance_manager
     def slugs(self):
-        return self.get_queryset().values_list("slug", flat=True)
+        return self._values_list_from_prefetch_or_queryset("slug")
 
     @require_instance_manager
     def set(self, tags, *, through_defaults=None, **kwargs):
